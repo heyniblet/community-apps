@@ -6,6 +6,13 @@ Apps created by people, shared with the community, and maintained through contri
 
 Each app's creators and contributors retain their rights under its applicable license. Hosting an app here or making it available through Niblet does not transfer ownership to Niblet. Find creator credits in each app's source and manifest, and contribution history in Git.
 
+## Use these apps on a display
+
+The [Niblet catalog](https://www.heyniblet.com/apps) shows what these Pixlet
+apps look like on a 64×32 display. For a hosted setup on Tidbyt Gen 1 or Gen 2,
+use the [Niblet firmware installer](https://www.heyniblet.com/install). To run
+your own server, see [Tronbyt](https://github.com/tronbyt/server).
+
 ## Update or contribute an app
 
 Original app authors and other contributors are welcome to improve apps here. Find your directory in `apps/`, read its README and current source, and submit a focused pull request against `main`. Link your original contribution if your account has changed. See [CONTRIBUTING.md](CONTRIBUTING.md) and [Updating your app](docs/UPDATING_YOUR_APP.md).
