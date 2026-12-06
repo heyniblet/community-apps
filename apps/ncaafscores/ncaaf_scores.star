@@ -264,16 +264,16 @@ def main(config):
                 awayLogoURL = competition["competitors"][1]["team"]["logo"]
 
             homeRankCheck = competition["competitors"][0].get("curatedRank", "NO")
-            if homeRankCheck == "NO":
+            if homeRankCheck == "NO" or homeRankCheck == None or homeRankCheck.get("current") == None:
                 homeRank = 99
             else:
-                homeRank = competition["competitors"][0]["curatedRank"]["current"]
+                homeRank = homeRankCheck["current"]
 
             awayRankCheck = competition["competitors"][1].get("curatedRank", "NO")
-            if awayRankCheck == "NO":
+            if awayRankCheck == "NO" or awayRankCheck == None or awayRankCheck.get("current") == None:
                 awayRank = 99
             else:
-                awayRank = competition["competitors"][1]["curatedRank"]["current"]
+                awayRank = awayRankCheck["current"]
 
             homeLogo = get_logo_source(home, homeLogoURL)
             awayLogo = get_logo_source(away, awayLogoURL)
