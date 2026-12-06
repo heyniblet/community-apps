@@ -21,6 +21,7 @@ jobs:
           persist-credentials: false
 
       - run: python3 .github/scripts/test-targets.py
+      - run: python3 .github/scripts/test-lint-styleguide.py
 
       - name: Setup build agent
         run: ./.github/scripts/setup.sh
@@ -43,6 +44,15 @@ jobs:
 
       - name: Check modified apps
         run: ./.github/scripts/check-apps.sh
+        env:
+          TARGETS: "${{ steps.targets.outputs.targets }}"
+
+      - name: Lint modified apps against styleguide
+        run: |
+          read -r -a targets_array <<< "${TARGETS}"
+          if [ "${#targets_array[@]}" -gt 0 ]; then
+            python3 .github/scripts/lint-styleguide.py "${targets_array[@]}"
+          fi
         env:
           TARGETS: "${{ steps.targets.outputs.targets }}"
 
