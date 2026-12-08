@@ -68,17 +68,21 @@ def main(config):
     result = json.decode(body, {}) if body and len(body) <= 1024 * 1024 else {}
     event = result.get("data") if type(result) == "dict" else None
 
-    if not event:
-        if skip_when_done:
-            # If skip_when_done is True, return nothing to mark app as inactive
-            return []
-        else:
-            return build_calendar_frame(now, timezone, event, show_expanded_time_window, show_full_names, time_format, colors)
-    elif event["detail"]["inProgress"] and not event["detail"]["isAllDay"]:
+    detail = event.get("detail") if type(event) == "dict" else None
+
+    # The API always returns the *next* event, even one that is days away, so
+    # "nothing to show" has to be derived from the event detail rather than
+    # from the event itself being absent. An empty payload or an event that is
+    # neither today nor in progress means the day is over.
+    if skip_when_done and (not detail or not (detail.get("isToday") or detail.get("inProgress"))):
+        # Returning an empty array marks the app as inactive for this cycle
+        return []
+
+    if not detail:
+        return build_calendar_frame(now, timezone, event, show_expanded_time_window, show_full_names, time_format, colors)
+    elif detail.get("inProgress") and not detail.get("isAllDay"):
         # if there's an event inProgress, and it's not an All Day event, show the event
         return build_event_frame(event, colors)
-    elif event["detail"]:
-        return build_calendar_frame(now, timezone, event, show_expanded_time_window, show_full_names, time_format, colors)
     else:
         return build_calendar_frame(now, timezone, event, show_expanded_time_window, show_full_names, time_format, colors)
 

@@ -92,7 +92,7 @@ def main(config):
         metadata = data.get("metadata") or {}
         if type(json_data) != "list":
             json_data = []
-        json_data = [str(item) for item in json_data if type(item) == "string"]
+        json_data = [item.strip() for item in json_data if type(item) == "string" and item.strip() != ""]
         if type(metadata) != "dict":
             metadata = {}
         day_str = metadata.get("day") or ""
