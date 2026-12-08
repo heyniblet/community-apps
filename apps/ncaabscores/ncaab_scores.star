@@ -2492,7 +2492,7 @@ def get_scores(urls, team):
     gameCount = 0
     for url in urls.values():
         for daily_url in scoreboard_urls(url):
-            allscores.extend(json.decode(get_cachable_data(daily_url))["events"])
+            allscores.extend(json.decode(get_cachable_data(daily_url)).get("events", []))
     allscores = ordered_scores(allscores)
     if team != "all" and team != "":
         newScores = []
@@ -2704,6 +2704,8 @@ def scoreboard_urls(url):
 def ordered_scores(scores):
     unique = {}
     for score in scores:
+        if type(score) != "dict" or not score.get("id") or not score.get("status") or not score.get("competitions"):
+            continue
         unique[score["id"]] = score
     return sorted(unique.values(), key = score_order)
 

@@ -92,7 +92,7 @@ def get_images(config):
     img_vec = []
     for i in range(maxImages):
         img = config.get("image%d" % (i + 1))
-        if img != None:
+        if type(img) == "string" and img.strip():
             img_vec.append(img)
             #img_vec.append(render.Image(base64.decode(img)))
 

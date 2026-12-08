@@ -15,7 +15,7 @@ load("images/adjourned_icon.png", ADJOURNED_ICON_ASSET = "file")
 load("images/voting_icon.png", VOTING_ICON_ASSET = "file")
 load("render.star", "render")
 
-DOME_WATCH_API_URL = "https://api3.domewatch.us"
+DOME_WATCH_API_URL = "https://data.domewatch.us/v1"
 MAX_RESPONSE_BYTES = 256 * 1024
 
 # Mock mode configuration

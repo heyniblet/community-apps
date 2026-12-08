@@ -60,12 +60,13 @@ def main(config):
     RACELIST_URL = F1_URL + "races.json"
     GetLast = get_cachable_data(RACELIST_URL, 86400)
     F1_LAST_JSON = json.decode(GetLast)
-    TotalRaces = len(F1_LAST_JSON["MRData"]["RaceTable"]["Races"])
+    races = F1_LAST_JSON.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+    TotalRaces = len(races)
 
     # iterate through the race calendar
     for x in range(0, TotalRaces, 1):
-        LocalRaceDate = F1_LAST_JSON["MRData"]["RaceTable"]["Races"][x]["date"]
-        LocalRaceTime = F1_LAST_JSON["MRData"]["RaceTable"]["Races"][x]["time"]
+        LocalRaceDate = races[x]["date"]
+        LocalRaceTime = races[x]["time"]
         RaceDate_Time = LocalRaceDate + " " + LocalRaceTime
         FormatRTime = time.parse_time(RaceDate_Time, format = "2006-01-02 15:04:00Z").in_location(timezone)
         RTimeDiff = FormatRTime - now
@@ -73,30 +74,40 @@ def main(config):
         # if we're more than 2hrs but less than 48hrs after the last race start get the race results, and break
         # or if time next race is more than 0hrs, lets look ahead, and break when we find something
         if RTimeDiff.hours < -2 and RTimeDiff.hours > -48:
-            RaceRound = F1_LAST_JSON["MRData"]["RaceTable"]["Races"][x]["round"]
+            RaceRound = races[x]["round"]
             F1_RACE_URL = F1_URL + Year + "/" + RaceRound + "/" + "results.json"
             GetResults = get_cachable_data(F1_RACE_URL, 60 * 60)
-            F1_JSON = json.decode(GetResults)
-            Session = "R"
-            break
+            F1_RACE_JSON = json.decode(GetResults)
+            result_races = F1_RACE_JSON.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+            if len(result_races) > 0 and len(result_races[0].get("Results", [])) > 0:
+                F1_JSON = F1_RACE_JSON
+                Session = "R"
+                break
 
         elif RTimeDiff.hours > 0:
             F1_NEXT_URL = F1_URL + "next.json"
             GetNext = get_cachable_data(F1_NEXT_URL, 86400)
             F1_NEXT_JSON = json.decode(GetNext)
-            CurrentRound = F1_NEXT_JSON["MRData"]["RaceTable"]["Races"][0]["round"]
-            CurrentRace = F1_NEXT_JSON["MRData"]["RaceTable"]["Races"][0]["raceName"]
+            next_races = F1_NEXT_JSON.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+            if len(next_races) == 0:
+                break
+            next_race = next_races[0]
+            CurrentRound = next_race["round"]
+            CurrentRace = next_race["raceName"]
 
             # What time is qualifying at your local time
-            QualyDate = F1_NEXT_JSON["MRData"]["RaceTable"]["Races"][0]["Qualifying"]["date"]
-            QualyTime = F1_NEXT_JSON["MRData"]["RaceTable"]["Races"][0]["Qualifying"]["time"]
-            QualyDate_Time = QualyDate + " " + QualyTime
-            FormatQTime = time.parse_time(QualyDate_Time, format = "2006-01-02 15:04:00Z").in_location(timezone)
-            QTimeDiff = FormatQTime - now
+            QTimeDiff = None
+            qualy = next_race.get("Qualifying")
+            if qualy and qualy.get("date") and qualy.get("time"):
+                QualyDate = qualy["date"]
+                QualyTime = qualy["time"]
+                QualyDate_Time = QualyDate + " " + QualyTime
+                FormatQTime = time.parse_time(QualyDate_Time, format = "2006-01-02 15:04:00Z").in_location(timezone)
+                QTimeDiff = FormatQTime - now
 
             # What time is the race at your local time
-            LocalRaceDate = F1_NEXT_JSON["MRData"]["RaceTable"]["Races"][0]["date"]
-            LocalRaceTime = F1_NEXT_JSON["MRData"]["RaceTable"]["Races"][0]["time"]
+            LocalRaceDate = next_race["date"]
+            LocalRaceTime = next_race["time"]
             RaceDate_Time = LocalRaceDate + " " + LocalRaceTime
             FormatRTime = time.parse_time(RaceDate_Time, format = "2006-01-02 15:04:00Z").in_location(timezone)
             MyRaceDate = FormatRTime.format("Jan 2")
@@ -104,12 +115,14 @@ def main(config):
             RTimeDiff = FormatRTime - now
 
             # Has qualifying completed? Allow for 2hrs post session
-            if QTimeDiff.hours < -1:
+            if QTimeDiff != None and QTimeDiff.hours < -1:
                 F1_QUALY_URL = F1_URL + Year + "/" + CurrentRound + "/" + "qualifying.json"
                 GetQualy = get_cachable_data(F1_QUALY_URL, 60 * 60)
                 F1_QUALY_JSON = json.decode(GetQualy)
-                F1_JSON = F1_QUALY_JSON
-                Session = "Q"
+                qualy_races = F1_QUALY_JSON.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+                if len(qualy_races) > 0 and len(qualy_races[0].get("QualifyingResults", [])) > 0:
+                    F1_JSON = F1_QUALY_JSON
+                    Session = "Q"
 
             # Has race completed? Allow for 3hrs post race. This to take precedence over qualifying
             # Might not actually get here depending how quickly "CurrentRound" advances to the next but if they do advance quickly then race results should still get picked up earlier (L38)
@@ -117,12 +130,17 @@ def main(config):
                 F1_RACE_URL = F1_URL + Year + "/" + CurrentRound + "/" + "results.json"
                 GetRace = get_cachable_data(F1_RACE_URL, 60 * 60)
                 F1_RACE_JSON = json.decode(GetRace)
-                F1_JSON = F1_RACE_JSON
-                Session = "R"
+                race_races = F1_RACE_JSON.get("MRData", {}).get("RaceTable", {}).get("Races", [])
+                if len(race_races) > 0 and len(race_races[0].get("Results", [])) > 0:
+                    F1_JSON = F1_RACE_JSON
+                    Session = "R"
             break
 
     # if no Session defined show the next race details
     if Session == "":
+        if not CurrentRound:
+            return []
+
         # API feed is one round behind, so bumping by 1 to match the official F1 round number
         CurrentRound = str(int(CurrentRound) + 1)
 
@@ -177,9 +195,10 @@ def main(config):
         )
 
     if Session == "R":
+        results_count = len(F1_JSON["MRData"]["RaceTable"]["Races"][0].get("Results", []))
         if ShowGap == True:
             if ShowGrid == True:
-                for z in range(0, 22, 4):
+                for z in range(0, results_count, 4):
                     renderCategory.extend([
                         render.Column(
                             expanded = True,
@@ -203,7 +222,7 @@ def main(config):
                         ),
                     ])
             elif ShowGrid == False:
-                for z in range(0, 22, 4):
+                for z in range(0, results_count, 4):
                     renderCategory.extend([
                         render.Column(
                             expanded = True,
@@ -219,7 +238,7 @@ def main(config):
 
         elif ShowGap == False:
             if ShowGrid == True:
-                for z in range(0, 22, 4):
+                for z in range(0, results_count, 4):
                     renderCategory.extend([
                         render.Column(
                             expanded = True,
@@ -233,7 +252,7 @@ def main(config):
                         ),
                     ])
             elif ShowGrid == False:
-                for z in range(0, 22, 4):
+                for z in range(0, results_count, 4):
                     renderCategory.extend([
                         render.Column(
                             expanded = True,
@@ -248,7 +267,8 @@ def main(config):
                     ])
 
     if Session == "Q":
-        for z in range(0, 22, 4):
+        results_count = len(F1_JSON["MRData"]["RaceTable"]["Races"][0].get("QualifyingResults", []))
+        for z in range(0, results_count, 4):
             renderCategory.extend([
                 render.Column(
                     expanded = True,
@@ -377,36 +397,37 @@ def getDriverGaps(z, F1_JSON, Session):
 
     output.extend(TitleRow)
 
+    results = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"]
     for i in range(0, 4):
-        if i + z < 22:
+        if i + z < len(results):
             DriverFont = "#fff"
-            Pos = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["position"]
-            DriverCode = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["Driver"]["code"]
+            Pos = results[i + z]["position"]
+            DriverCode = results[i + z]["Driver"]["code"]
 
             # if they retired show "DNF" or "DQ" if Disqualified
-            if F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["status"] != "Finished":
-                if F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["positionText"] == "R":
+            if results[i + z]["status"] != "Finished":
+                if results[i + z]["positionText"] == "R":
                     Time = "DNF"
-                elif F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["positionText"] == "D":
+                elif results[i + z]["positionText"] == "D":
                     Time = "DQ"
-                elif F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["positionText"] == "W":
+                elif results[i + z]["positionText"] == "W":
                     Time = "DNS"
-                elif F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["status"] == "Lapped":
+                elif results[i + z]["status"] == "Lapped":
                     Time = "LAP"
                 else:
-                    Time = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["status"]
+                    Time = results[i + z]["status"]
                     Time = Time[:4]
                     Time = Time.replace(" ", "")
 
                 # show the gap, trimmed to fit only 1 decimal place
             else:
-                Time = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["Time"]["time"]
+                Time = results[i + z].get("Time", {}).get("time", "")
                 Time = Time[:5]
 
             # dont show time for the winner
             if i + z == 0:
                 Time = ""
-            ConstructorID = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["Constructor"]["constructorId"]
+            ConstructorID = results[i + z]["Constructor"]["constructorId"]
 
             TeamColor = Team_Color(ConstructorID)
 
@@ -477,13 +498,14 @@ def getDriverGrid(z, F1_JSON, Session):
 
     output.extend(TitleRow)
 
+    results = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"]
     for i in range(0, 4):
-        if i + z < 22:
+        if i + z < len(results):
             DriverFont = "#fff"
-            Pos = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["position"]
-            DriverCode = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["Driver"]["code"]
+            Pos = results[i + z]["position"]
+            DriverCode = results[i + z]["Driver"]["code"]
 
-            StartPos = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["grid"]
+            StartPos = results[i + z]["grid"]
             StartPos = int(StartPos)
             FinishPos = int(Pos)
             PosDiff = StartPos - FinishPos
@@ -494,7 +516,7 @@ def getDriverGrid(z, F1_JSON, Session):
             if PosDiff == 0:
                 PosDiffStr = "-"
 
-            ConstructorID = F1_JSON["MRData"]["RaceTable"]["Races"][0]["Results"][i + z]["Constructor"]["constructorId"]
+            ConstructorID = results[i + z]["Constructor"]["constructorId"]
 
             TeamColor = Team_Color(ConstructorID)
 
