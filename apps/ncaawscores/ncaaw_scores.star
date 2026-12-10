@@ -209,10 +209,9 @@ def main(config):
     timeColor = config.get("displayTimeColor", "#FFA500")
     rotationSpeed = config.get("rotationSpeed", "5")
     conferenceType = config.get("conferenceType", "0")
-    if conferenceType == "0":
-        apiURL = API + "?limit=300"
-    else:
-        apiURL = API + "?limit=300&groups=" + conferenceType
+
+    # Niblet: Top 25 filters Division I (groups=50) by rank in get_scores.
+    apiURL = API + "?limit=300&groups=" + ("50" if conferenceType == "0" else conferenceType)
     timezone = scoreboard_timezone(config)
     clock = {"timezone": timezone}
     if selectedTeam == "all":
@@ -222,7 +221,7 @@ def main(config):
         datePast = time.parse_time(now.format("20060102"), format = "20060102") - time.parse_duration("%dh" % 1 * 24)
         dateFuture = time.parse_time(now.format("20060102"), format = "20060102") + time.parse_duration("%dh" % 6 * 24)
         league = {LEAGUE: apiURL + "&dates=" + datePast.format("20060102") + "-" + dateFuture.format("20060102")}
-    scores = get_scores(league, selectedTeam)
+    scores = get_scores(league, selectedTeam, conferenceType == "0")
     if len(scores) > 0:
         for i, s in enumerate(scores):
             gameStatus = s["status"]["type"]["state"]
@@ -2400,7 +2399,7 @@ def get_schema():
             schema.Dropdown(
                 id = "conferenceType",
                 name = "Conference",
-                desc = "Which conference to display.",
+                desc = "Which conference to display. Conferences show all games involving their teams, including non-conference games.",
                 icon = "gear",
                 default = conferenceOptions[0].value,
                 options = conferenceOptions,
@@ -2455,7 +2454,7 @@ def get_schema():
         ],
     )
 
-def get_scores(urls, team):
+def get_scores(urls, team, top25 = False):
     allscores = []
     gameCount = 0
     for url in urls.values():
@@ -2476,7 +2475,17 @@ def get_scores(urls, team):
                 newScores.append(s)
                 gameCount = gameCount + 1
         allscores = newScores
+    elif top25:
+        allscores = [s for s in allscores if is_ranked_game(s)]
     return allscores
+
+# Niblet: "Top 25" keeps games with a team ranked 1-25; ESPN's default scoreboard is not a Top 25 list.
+def is_ranked_game(event):
+    for competitor in event["competitions"][0]["competitors"]:
+        rank = (competitor.get("curatedRank") or {}).get("current", 99)
+        if rank >= 1 and rank <= 25:
+            return True
+    return False
 
 def empty_scores(allscores):
     for _ in range(0, int(len(allscores))):

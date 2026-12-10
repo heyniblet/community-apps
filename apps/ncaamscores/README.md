@@ -46,3 +46,24 @@ were not repeated for this setup-only change.
 Timezone is now a searchable IANA timezone setting. Leave it blank to follow the display timezone. Existing installations retain their previous effective timezone through the reviewed Cloud migration.
 
 Downstream change, original authorship retained. Requires the Niblet runtime with timezone Text metadata. All changed schemas were evaluated with networking denied. Migration and rendering evidence is recorded in the timezone release audit; schema checks alone do not certify live provider behavior.
+
+### December 2026: Top 25 filter (local change)
+
+**Conference: Top 25** used to show ESPN's default scoreboard, which is not a
+Top 25 list. On days with no ranked games, it showed only unranked teams. Top 25
+now loads the Division I scoreboard (`groups=50`) and keeps only games where
+at least one team has an ESPN rank from 1 to 25. When no ranked team plays,
+the app skips its turn in the rotation. With a Team Focus team selected, all of
+that team's games are shown, ranked or not.
+
+Choosing a conference still shows every game involving that conference's
+teams, including non-conference opponents, and the setting now says so.
+Settings and app IDs are unchanged, so no reinstall or migration is needed.
+
+Validation: `tests/college_top25.py` (offline fixtures: ranked, unranked,
+missing-rank and rank-26 games; conference and team-focus views), the existing
+score-app regressions, and `niblet lint`, `check` and `format`. Not yet checked
+against live ESPN or on a physical display.
+
+Not live yet: this ships in a later catalog-apps source-pin bump and Cloud
+catalog rollout, together with other pending catalog changes.

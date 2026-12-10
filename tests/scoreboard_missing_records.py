@@ -67,6 +67,8 @@ for app in apps:
                         "rotationSpeed=1", "displaySpeed=1000", "--now", "2026-10-12T18:00:00Z",
                         "--output", str(tmp / "out.webp"), "--metadata-output", str(tmp / "meta.json"),
                         "--timeout", "20s", "--silent"] + (["-2"] if scale == 2 else [])
+                # Recorded NCAAF events are unranked; the default Top 25 view filters them out.
+                args += ["conferenceType=80"] if app == "ncaafscores" else []
                 result = subprocess.run(args, capture_output=True, text=True)
                 assert result.returncode == 0, (app, layout, scale, result.stderr[-800:])
                 frames = json.loads((tmp / "meta.json").read_text())["frame_count"]
