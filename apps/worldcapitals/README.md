@@ -9,10 +9,13 @@ See [known compatibility differences](../../docs/COMPATIBILITY.md) and [maintena
 <!-- community-maintenance:end -->
 
 # World Capitals
-Displays a country and its capital once per day.
 
-Choose to cycle between all countries or to limit to a region to hone your knowledge. Learn your world capitals with this app!.
+Choose a region and language. Daily (the default) and Hourly advance at UTC boundaries. Random on refresh picks a country each time the app renders. A display may replay that image for several rotations, and a random pick can repeat.
 
-Uses [Rest Countries](https://restcountries.com) for getting country information.
+The app works offline. It no longer reads or needs a REST Countries API key.
+
+## Country data
+
+The [bundled database](countries.star) is adapted from [mledoze/countries and contributors](https://github.com/mledoze/countries/blob/f25f71e68111ea6f28144aa7dd83a56685419057/countries.json) under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). This extract is available under the same licence. It keeps the region, first listed capital, English and first native common names, and five translations for each ISO alpha-3 code, sorted by code. Missing names fall back to English. The existing flag images are separate from this database.
 
 ![World Capitals](screenshot.png)

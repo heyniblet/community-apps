@@ -1028,7 +1028,7 @@ LEXICON = [
 
 def main():
     # Render for display
-    g = random.number(0, len(LEXICON))  # Min and max of range is inclusive
+    g = random.number(0, len(LEXICON) - 1)  # Min and max of range is inclusive
     # print("INDEX: " + str(g) + "; GLYPH: " + LEXICON[g][0])
 
     glyph = LEXICON[g][5]
