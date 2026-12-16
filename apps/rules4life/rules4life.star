@@ -98,16 +98,16 @@ def main(config):
     """
     display = config.get("display") or DISPLAY_OPTIONS[0].value
 
-    if (display == "daily"):
-        seed = time.now().year + time.now().month + time.now().day
-    elif (display == "hourly"):
-        seed = time.now().year + time.now().month + time.now().day + time.now().hour
-    elif (display == "monthly"):
-        seed = time.now().year + time.now().month
-    else:
-        seed = time.now().nanosecond
-
-    random.seed(seed)
+    # Cloud pins the clock to whole seconds. Keep the per-render generator
+    # for random mode instead of seeding every draw with zero.
+    if display in ["daily", "hourly", "monthly"]:
+        now = time.now()
+        seed = now.year + now.month
+        if display in ["daily", "hourly"]:
+            seed += now.day
+        if display == "hourly":
+            seed += now.hour
+        random.seed(seed)
     display_item = random.number(1, 12)
 
     return render.Root(

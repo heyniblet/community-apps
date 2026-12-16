@@ -2,7 +2,7 @@
 id: worldcapitals
 name: WorldCapitals
 summary: Displays a world capital
-desc: Displays a world capital each day for a specific country.
+desc: Displays a world capital daily, hourly or at random on refresh.
 author: Jake Manske
 fileName: worldcapitals.star
 packageName: worldcapitals

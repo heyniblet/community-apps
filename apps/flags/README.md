@@ -4,6 +4,8 @@ Made by: [btjones](https://github.com/btjones/)
 
 Displays a country flag on your Tidbyt. The flag can either be a specific country flag or a random flag.
 
+Random chooses a flag when the app renders. Niblet normally refreshes the image every five minutes, so several playlist rotations can show the same flag. Choosing a specific country keeps that flag fixed.
+
 ## Flagpedia
 
 Public domain flag images are provided by [flagpedia.net](https://flagpedia.net/). Country codes correspond to ISO 3166-1 alpha-2 & ISO 3166-2:GB country codes as noted by Flagpedia. All flag images are 40x30.

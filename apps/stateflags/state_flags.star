@@ -542,7 +542,7 @@ def get_hint_screen(state):
 
 # retrieves a random state
 def get_random_state():
-    random_number = random.number(1, len(STATE_FLAGS) - 1)
+    random_number = random.number(0, len(STATE_FLAGS) - 1)
     random_state = STATE_FLAGS.values()[random_number]
     return random_state
 
